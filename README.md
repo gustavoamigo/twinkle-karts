@@ -51,10 +51,14 @@ painted on a `<canvas>` at startup and every sound is synthesized with WebAudio,
 so the only real asset files are the SVG icon. See `docs/tech.md` for the code
 map and `docs/game-design.md` for what and why.
 
-Architecture inspired by [lilirunswild](https://github.com/gustavoamigo/lilirunswild).
-
 ## Original work
 
 All characters, art, code and sounds in this project are original, created for
 this game. No Nintendo, no Mario, no licensed anything — just a very cute
-unicorn and her rainbow friends. Three.js is MIT-licensed.
+unicorn and her rainbow friends.
+
+This project bundles [Three.js](https://threejs.org) (vendored in `vendor/`),
+Copyright © 2010-2024 Three.js Authors, MIT-licensed. Architecture inspired by
+[lilirunswild](https://github.com/gustavoamigo/lilirunswild).
+
+Licensed under the MIT License — see [LICENSE](LICENSE).
