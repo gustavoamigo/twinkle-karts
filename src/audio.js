@@ -152,40 +152,91 @@ export class AudioEngine {
       this.tone({ freq: 700 + i * 90, dur: 0.07, type: 'sine', gain: 0.12, when: i * 0.07 });
   }
 
-  // --- engine hum -----------------------------------------------------------
+  // --- engine: a soft, warm "toy motor" -------------------------------------
+  // Two detuned triangle waves + a sine sub (round, never harsh), a gentle
+  // vibrato for a cute vroom-vroom wobble, and an airy wind layer that swells
+  // with speed so the kart feels like it's magically gliding.
   engineStart() {
     if (!this.ready || this.engineNodes) return;
-    const osc = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const filt = this.ctx.createBiquadFilter();
-    const g = this.ctx.createGain();
-    osc.type = 'sawtooth'; osc2.type = 'square';
-    osc.frequency.value = 55; osc2.frequency.value = 55 * 1.01;
-    filt.type = 'lowpass'; filt.frequency.value = 300; filt.Q.value = 2;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+
+    const g = ctx.createGain();          // master volume for the engine
     g.gain.value = 0;
-    osc.connect(filt); osc2.connect(filt);
-    filt.connect(g).connect(this.sfxBus);
-    osc.start(); osc2.start();
-    this.engineNodes = { osc, osc2, filt, g };
+    g.connect(this.sfxBus);
+
+    const filt = ctx.createBiquadFilter();  // warm lowpass keeps it rounded
+    filt.type = 'lowpass';
+    filt.frequency.value = 420;
+    filt.Q.value = 0.6;
+    filt.connect(g);
+
+    // Main tone: two softly detuned triangles.
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    osc.type = 'triangle'; osc2.type = 'triangle';
+    osc.frequency.value = 70; osc2.frequency.value = 70 * 1.006;
+    const oscGain = ctx.createGain(); oscGain.gain.value = 0.5;
+    const osc2Gain = ctx.createGain(); osc2Gain.gain.value = 0.32;
+    osc.connect(oscGain).connect(filt);
+    osc2.connect(osc2Gain).connect(filt);
+
+    // Warm sub-octave sine for body.
+    const sub = ctx.createOscillator();
+    sub.type = 'sine';
+    sub.frequency.value = 35;
+    const subGain = ctx.createGain(); subGain.gain.value = 0.28;
+    sub.connect(subGain).connect(filt);
+
+    // Cute vibrato: wobbles the pitch a little, faster when zooming.
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.value = 5;
+    lfoGain.gain.value = 3;
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+    lfoGain.connect(osc2.frequency);
+
+    // Magical wind: soft filtered noise that opens up with speed.
+    const wind = ctx.createBufferSource();
+    wind.buffer = this.noiseBuf; wind.loop = true;
+    const windFilt = ctx.createBiquadFilter();
+    windFilt.type = 'bandpass';
+    windFilt.frequency.value = 600;
+    windFilt.Q.value = 0.7;
+    const windGain = ctx.createGain();
+    windGain.gain.value = 0;
+    wind.connect(windFilt).connect(windGain).connect(g);
+
+    osc.start(t); osc2.start(t); sub.start(t); lfo.start(t); wind.start(t);
+    this.engineNodes = { osc, osc2, sub, lfo, lfoGain, wind, windFilt, windGain, filt, g };
   }
 
   engineSet(speed01) {
     if (!this.ready || !this.engineNodes) return;
-    const { osc, osc2, filt, g } = this.engineNodes;
+    const { osc, osc2, sub, lfo, lfoGain, windFilt, windGain, filt, g } = this.engineNodes;
     const t = this.ctx.currentTime;
-    const f = 50 + speed01 * 130;
-    osc.frequency.setTargetAtTime(f, t, 0.08);
-    osc2.frequency.setTargetAtTime(f * 1.5, t, 0.08);
-    filt.frequency.setTargetAtTime(250 + speed01 * 900, t, 0.1);
-    g.gain.setTargetAtTime(0.035 + speed01 * 0.05, t, 0.1);
+    const f = 62 + speed01 * 150;                       // pitch climbs with speed
+    osc.frequency.setTargetAtTime(f, t, 0.09);
+    osc2.frequency.setTargetAtTime(f * 1.006, t, 0.09);
+    sub.frequency.setTargetAtTime(f / 2, t, 0.09);
+    lfo.frequency.setTargetAtTime(4.5 + speed01 * 4, t, 0.15);   // wobble quickens
+    lfoGain.gain.setTargetAtTime(2.4 + speed01 * 2.6, t, 0.15);
+    filt.frequency.setTargetAtTime(380 + speed01 * 850, t, 0.12);
+    windFilt.frequency.setTargetAtTime(520 + speed01 * 1300, t, 0.12);
+    windGain.gain.setTargetAtTime(0.015 + speed01 * 0.05, t, 0.12); // wind swells
+    g.gain.setTargetAtTime(0.05 + speed01 * 0.045, t, 0.1);         // stays gentle
   }
 
   engineStop() {
     if (!this.engineNodes) return;
-    const { osc, osc2, g } = this.engineNodes;
+    const { osc, osc2, sub, lfo, wind, g } = this.engineNodes;
     const t = this.ctx.currentTime;
-    g.gain.setTargetAtTime(0, t, 0.05);
-    osc.stop(t + 0.3); osc2.stop(t + 0.3);
+    g.gain.setTargetAtTime(0, t, 0.06);
+    for (const node of [osc, osc2, sub, lfo, wind]) {
+      try { node.stop(t + 0.4); } catch (e) { /* already stopped */ }
+    }
     this.engineNodes = null;
   }
 
