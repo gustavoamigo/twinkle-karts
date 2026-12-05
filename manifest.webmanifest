@@ -1,0 +1,13 @@
+{
+  "name": "Twinkle Karts — Rainbow Cup",
+  "short_name": "Twinkle Karts",
+  "description": "A rainbow-filled kart racing game for little speed stars.",
+  "start_url": ".",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#ffd9ec",
+  "theme_color": "#ff8fab",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

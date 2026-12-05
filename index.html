@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Twinkle Karts — Rainbow Cup 🌈</title>
+  <meta name="description" content="A rainbow-filled kart racing game for little speed stars. Pick your racer, boing over the rainbow road and collect sparkle stars!">
+  <meta name="theme-color" content="#ff8fab">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="loading">
+    <div class="loading-rainbow"></div>
+    <div class="loading-text">Painting the rainbow…🖍️</div>
+  </div>
+
+  <div id="ui"></div>
+
+  <noscript>
+    <div style="color:#fff;font-family:sans-serif;padding:2rem;text-align:center">
+      <h1>🌈 Twinkle Karts needs JavaScript to drive!</h1>
+    </div>
+  </noscript>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
