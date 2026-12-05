@@ -82,13 +82,13 @@ export const CHARACTERS = [
 export const RULES = {
   laps: 3,
   trackWidth: 14,          // world units across the road
-  maxSpeed: 26,            // world units per second
-  boostSpeed: 40,
-  accel: 16,
-  brakeDecel: 34,
+  maxSpeed: 30,            // world units per second (a little zippy!)
+  boostSpeed: 46,
+  accel: 19,
+  brakeDecel: 38,
   coastDecel: 6,
   reverseMax: -7,
-  turnRate: 2.35,          // radians per second at low speed
+  turnRate: 2.5,           // radians per second at low speed
   hopTime: 0.5,
   hopHeight: 1.35,
   boostTime: 1.7,
@@ -96,6 +96,22 @@ export const RULES = {
   starPickupRadius: 2.7,
   bumpRadius: 2.9,
   aiSkills: [0.96, 0.91, 0.86],
+
+  // Drifting: hold a hard turn at speed and the tail kicks out. The nose
+  // points into the corner while the travel direction lags behind (that's
+  // the slide you see). Sparks charge gold → pink; release a charged drift
+  // for a little speed pop. No buttons to master, no way to fail.
+  drift: {
+    minSpeed: 13,          // need some speed before the tail can kick out
+    minSteer: 0.55,        // how hard you must be steering to start a drift
+    exitSteer: 0.3,        // …and how little ends it (hysteresis)
+    maxSlip: 0.4,          // biggest slide angle, radians (~23°)
+    gripNormal: 14,        // how fast travel direction catches up to the nose
+    gripDrift: 4.2,        // …while drifting: slidey
+    turnMultiplier: 1.28,  // the nose bites deeper mid-drift
+    boostMinTime: 0.65,    // drift this long → sparks turn pink → mini boost
+    boostSpeed: 8,         // speed pop when a charged drift is released
+  },
 };
 
 // Where the fun places are. The track loops through four zones, in order.

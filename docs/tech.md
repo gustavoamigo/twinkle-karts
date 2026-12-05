@@ -46,10 +46,13 @@ function of `s` (meters along the lap) and `lateral` (meters across):
 - boost pads, stars and laps are all just ranges of `s`,
 - AI steering aims at `pointAt(s + lookahead, weave)`.
 
-Karts never use a physics engine: heading + speed integrate into a position,
-then the position is snapped back into the road frame. Off-road contact is a
-soft clamp (`|lateral| ≤ width/2 − 1.15`) with speed damping and a gentle
-heading assist — kid-proof by construction.
+Karts never use a physics engine. Two headings are tracked: `heading` (where
+the nose/model points, driven by steering) and `moveHeading` (the direction of
+travel). `moveHeading` chases `heading` — quickly with grip, lazily while
+drifting — and the gap between them (clamped to ~23°) *is* the slide. Speed
+integrates along `moveHeading`, then the position snaps back into the road
+frame. Off-road contact is a soft clamp (`|lateral| ≤ width/2 − 1.15`) with
+speed damping and a gentle heading assist — kid-proof by construction.
 
 ## Rendering & performance
 

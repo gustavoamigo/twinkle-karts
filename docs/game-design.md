@@ -39,6 +39,15 @@ feeling mean or rigged.
 ## Controls & affordances
 
 - **Hold-to-go**: the gas can be held (🌈 button / ↑). `?autogas` removes it.
+- **Drifting** (no button needed!): steer hard (> 55%) while above ~13 u/s and
+  the tail kicks out. The model keeps pointing along the *heading* while the
+  kart travels along a *move-heading* that chases it with weak grip — the gap
+  between them (max ~23°) is the visible slide. Mid-drift the nose gets a
+  1.28× turn multiplier so drifting feels powerful, not punishing. Sparks fly
+  from the rear wheels: gold while charging, pink + rainbow once the drift has
+  been held ≥ 0.65 s. Releasing a charged drift adds +8 speed (capped at
+  1.25× max) with a chime and a burst. The AI uses the same physics, so the
+  friends drift and boost too. All drift tuning lives in `RULES.drift`.
 - **One action button that is pure joy**: ✨/Space makes the kart boing-hop
   with a puff of sparkles. It has no gameplay requirement attached — it just
   feels good, which is the point at this age.

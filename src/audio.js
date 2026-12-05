@@ -152,6 +152,13 @@ export class AudioEngine {
       this.tone({ freq: 700 + i * 90, dur: 0.07, type: 'sine', gain: 0.12, when: i * 0.07 });
   }
 
+  // A rising, sparkly arpeggio for releasing a charged drift.
+  driftChime() {
+    this.tone({ freq: 660, dur: 0.12, type: 'triangle', gain: 0.2 });
+    this.tone({ freq: 990, dur: 0.18, type: 'triangle', gain: 0.16, when: 0.08 });
+    this.tone({ freq: 1320, dur: 0.25, type: 'sine', gain: 0.1, when: 0.14 });
+  }
+
   // --- engine: a soft, warm "toy motor" -------------------------------------
   // Two detuned triangle waves + a sine sub (round, never harsh), a gentle
   // vibrato for a cute vroom-vroom wobble, and an airy wind layer that swells

@@ -250,7 +250,7 @@ function updateCamera(dt) {
     const p = race.player;
     _fwd.set(Math.sin(p.heading), 0, Math.cos(p.heading));
     const speed01 = clamp(Math.abs(p.speed) / RULES.maxSpeed, 0, 1.3);
-    const back = 9.6 + speed01 * 1.6;
+    const back = 10.2 + speed01 * 2.4;   // sits back a little more at speed
     _desired.set(
       p.pos.x - _fwd.x * back + shakeX,
       p.pos.y + 4.9 + p.hopY * 0.35 + shakeY,

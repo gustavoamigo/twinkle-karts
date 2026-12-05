@@ -12,6 +12,9 @@ const GOLD = new THREE.Color(0xffd93d);
 const WHITE = new THREE.Color(0xffffff);
 const PINK = new THREE.Color(0xff8fab);
 const SKY = new THREE.Color(0x8ecbff);
+// Spark colors once a drift is charged (pink-hot, like the real thing).
+const CHARGED_COLORS = [PINK, GOLD, ...RAINBOW_COLORS];
+const UNCHARGED_COLORS = [GOLD, WHITE];
 
 // ---------------------------------------------------------------------------
 // Glowing points (additive → fading color = fading magic)
@@ -251,6 +254,38 @@ export class FX {
         life: rand(0.8, 1.2), color: pick([PINK, GOLD, SKY]),
         size: rand(0.5, 0.8), gravity: -2, flutter: 1,
       });
+    }
+  }
+
+  // Sparks flying off the rear wheels mid-drift. Gold while charging,
+  // pink-and-rainbow once the boost is ready.
+  driftSparks(pos, heading, charged, dt) {
+    const n = charged ? 2 : 1;
+    const nx = Math.sin(heading), nz = Math.cos(heading);    // travel direction
+    const rx = Math.cos(heading), rz = -Math.sin(heading);   // kart's right side
+    const palette = charged ? CHARGED_COLORS : UNCHARGED_COLORS;
+    for (let i = 0; i < n; i++) {
+      const side = i === 0 ? 1 : -1;
+      const px = pos.x + rx * side * 1.3 - nx * 1.4;
+      const pz = pos.z + rz * side * 1.3 - nz * 1.4;
+      this.sparkles.spawn(
+        px, 0.25, pz,
+        -nx * rand(2, 5) + rx * side * rand(0.5, 2.5), rand(1.5, 4),
+        -nz * rand(2, 5) + rz * side * rand(0.5, 2.5),
+        pick(palette), rand(0.3, 0.55), -10
+      );
+    }
+  }
+
+  // The little firework when a charged drift is released.
+  driftBoostBurst(pos) {
+    for (let i = 0; i < 14; i++) {
+      const a = rand(0, Math.PI * 2), sp = rand(2, 7);
+      this.sparkles.spawn(
+        pos.x, pos.y + 0.6, pos.z,
+        Math.cos(a) * sp, rand(3, 7), Math.sin(a) * sp,
+        pick(CHARGED_COLORS), rand(0.4, 0.8), -8
+      );
     }
   }
 

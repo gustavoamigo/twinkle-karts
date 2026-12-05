@@ -38,6 +38,9 @@ JavaScript error. The page title becomes a status beacon
 
 - **No failing, no timers.** The race is 3 friendly laps; the AI has a gentle
   rubber band so everyone stays close and arrives together.
+- **Drifting is free.** Steer hard through a corner at speed and the kart
+  slides sideways throwing gold sparks — hold it, they turn pink (charged!),
+  let go for a sparkly speed pop. The AI dreams in drifts too.
 - **You cannot leave the rainbow.** The road edges are soft candy bumpers that
   boing you back, and the kart gently straightens itself out.
 - **Wrong way? No shame.** A wiggly "turn around" hint appears, nothing else.

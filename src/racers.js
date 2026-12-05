@@ -43,6 +43,12 @@ export class Racer {
     this.finished = false;
     this.finishTime = 0;
 
+    // Drift state: moveHeading is the direction of travel; the nose (heading)
+    // can point somewhere else — that gap is the slide.
+    this.moveHeading = 0;
+    this.isDrifting = false;
+    this.driftTime = 0;
+
     this.steerVisual = 0;
     this.aiPhase = rand(0, Math.PI * 2);
     this.animT = rand(0, 100);
@@ -65,6 +71,9 @@ export class Racer {
     this.boostTimer = this.boostCooldown = 0;
     this.hopTimer = this.hopY = 0;
     this.finished = false;
+    this.isDrifting = false;
+    this.driftTime = 0;
+    this.moveHeading = this.heading;
     this.rig.root.position.copy(this.pos);
     this.rig.root.rotation.y = this.heading;
     this.rig.body.position.y = 0;
@@ -78,22 +87,38 @@ export class Racer {
 
     if (this.finished) {
       // Cruise to a stop, waving paw. Nobody is left behind.
+      this.isDrifting = false;
       this.speed = damp(this.speed, 0, 1.2, dt);
       this._drive(dt, 0, 0, ctx);
       return;
     }
 
     // Screen-relative steering: pressing right must turn right ON SCREEN.
-    // The chase camera looks along +fwd, and increasing heading drifts toward
-    // +X, which projects to the screen's LEFT — so player input is negated
-    // here. (The AI aims at world-space points and must NOT be negated.)
+    // The chase camera looks along the heading, and increasing it drifts toward
+    // +X, which projects to the screen's LEFT — so player input is negated.
+    // (The AI aims at world-space points and must NOT be negated.)
     const steer = this.isPlayer && !this.autopilot
       ? -ctx.input.steer
       : this._aiSteer(dt, ctx);
 
-    // --- steering (a little less twisty at top speed) -------------------------
+    // --- drift state machine ---------------------------------------------------
+    // Steer hard at speed and the tail kicks out; ease off (or slow down) and
+    // the grip comes back. A drift held long enough charges a mini boost.
+    const D = RULES.drift;
+    const hardSteer = Math.abs(steer) > (this.isDrifting ? D.exitSteer : D.minSteer);
+    const fastEnough = Math.abs(this.speed) > D.minSpeed;
+    if (hardSteer && fastEnough) {
+      if (!this.isDrifting) { this.isDrifting = true; this.driftTime = 0; }
+      else this.driftTime += dt;
+    } else if (this.isDrifting) {
+      this._endDrift(ctx);
+    }
+
+    // --- steering (a little less twisty at top speed; the nose bites deeper
+    //     mid-drift, which is what makes the slide feel powerful) --------------
     const speedFactor = 0.55 + 0.45 * clamp(Math.abs(this.speed) / 12, 0, 1);
-    this.heading += steer * RULES.turnRate * speedFactor * dt;
+    const bite = this.isDrifting ? D.turnMultiplier : 1;
+    this.heading += steer * RULES.turnRate * speedFactor * bite * dt;
     this.steerVisual = damp(this.steerVisual, steer, 10, dt);
 
     // --- throttle --------------------------------------------------------------
@@ -136,6 +161,23 @@ export class Racer {
 
     this._drive(dt, steer, 0, ctx);
     this._checkBoostPads(ctx);
+
+    // Throw sparks from the rear wheels while sliding. Gold first, pink once
+    // the drift is charged — that's the "let go for a boost" signal.
+    if (this.isDrifting && Math.abs(this.speed) > 6) {
+      ctx.fx.driftSparks(this.pos, this.moveHeading, this.driftTime >= RULES.drift.boostMinTime, dt);
+    }
+  }
+
+  _endDrift(ctx) {
+    this.isDrifting = false;
+    if (this.driftTime >= RULES.drift.boostMinTime) {
+      // Charged drift released: a little speed pop with a sparkle burst.
+      this.speed = Math.min(this.speed + RULES.drift.boostSpeed, RULES.maxSpeed * 1.25);
+      ctx.fx.driftBoostBurst(this.pos);
+      if (this.isPlayer) ctx.audio.driftChime();
+    }
+    this.driftTime = 0;
   }
 
   // Rainbow arrow strips on the road: ZOOM!
@@ -162,10 +204,19 @@ export class Racer {
     }
   }
 
-  // Move along the heading, then snap back onto the road's coordinate frame.
+  // Move along the direction of travel, then snap back onto the road's
+  // coordinate frame. The travel direction chases the nose — quickly when
+  // there's grip, lazily while drifting (that lag is the slide).
   _drive(dt, steer, _unused, ctx) {
     const { track } = ctx;
-    headingToVec(this.heading, _fwd);
+    const D = RULES.drift;
+    const grip = this.isDrifting ? D.gripDrift : D.gripNormal;
+    this.moveHeading = lerpAngle(this.moveHeading, this.heading, 1 - Math.exp(-grip * dt));
+    const slip = angleDiff(this.moveHeading, this.heading);
+    if (Math.abs(slip) > D.maxSlip) {
+      this.moveHeading = this.heading - Math.sign(slip) * D.maxSlip;
+    }
+    headingToVec(this.moveHeading, _fwd);
     this.pos.addScaledVector(_fwd, this.speed * dt);
 
     const near = track.nearest(this.pos, this.trackIndex);
@@ -213,8 +264,8 @@ export class Racer {
       this.progress = this.lap * L + this.s;
     }
 
-    // --- wrong-way sniffing -----------------------------------------------------------
-    headingToVec(this.heading, _fwd);
+    // --- wrong-way sniffing (based on where we're actually traveling) -----------
+    headingToVec(this.moveHeading, _fwd);
     const dot = _fwd.x * near.tan.x + _fwd.z * near.tan.z;
     if (dot < -0.1 && Math.abs(this.speed) > 4) this.wrongWayTime += dt;
     else this.wrongWayTime = Math.max(0, this.wrongWayTime - dt * 2);
